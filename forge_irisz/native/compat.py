@@ -5,7 +5,8 @@
 import importlib
 import inspect
 
-# what the backend imports or patches, by module; an older Forge Neo misses some of these
+# what the backend imports or patches, by module; an older Forge Neo misses some of these. The UI preset is not here:
+# presets.py adapts to either preset system of Forge Neo, and without one the model still works
 REQUIRED = {
     "backend.attention": ("attention_function",),
     "backend.args": ("dynamic_args",),
@@ -15,7 +16,6 @@ REQUIRED = {
     "backend.diffusion_engine.base": ("ForgeDiffusionEngine",),
     "backend.diffusion_engine.flux2": ("Flux2",),
     "modules.sd_schedulers": ("schedulers_map",),
-    "modules_forge.presets": ("PresetArch", "SAMPLERS", "SCHEDULERS", "STEPS", "CFG", "register"),
     "huggingface_guess.detection": ("detect_unet_config",),
     "huggingface_guess.model_list": ("models", "Flux2K9B"),
 }

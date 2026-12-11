@@ -26,6 +26,14 @@ except Exception:
     print("[Iris-Z] failed to enable, Forge Neo is unchanged:")
     traceback.print_exc()
 
+if ENABLED:
+    try:
+        from forge_irisz.native import presets
+
+        presets.hook()  # Forge Neo's preset registry: on every load, since a UI reload clears the callbacks
+    except Exception as e:
+        print(f"[Iris-Z] could not add its UI preset: {e}")
+
 
 if ENABLED:
     from modules import scripts

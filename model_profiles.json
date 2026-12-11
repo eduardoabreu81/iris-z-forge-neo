@@ -1,0 +1,7 @@
+{
+  "version": 1,
+  "profiles": [
+    {"preset": "iris_z", "name": "Base", "values": {"sampler": "Euler", "scheduler": "Flux2", "steps": 50, "cfg": 4.0}},
+    {"preset": "iris_z", "name": "Turbo", "values": {"steps": 8, "cfg": 1.0}}
+  ]
+}
