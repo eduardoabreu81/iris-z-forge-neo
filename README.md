@@ -37,7 +37,7 @@ Generate with **[Iris-Z](https://huggingface.co/speridlabs/iris-z)** inside Forg
 
 ### v0.3.0 - Forge Neo's New Presets
 
-- **Works with Forge Neo's new UI presets** - after Forge Neo's [presets update](https://github.com/Haoming02/sd-webui-forge-classic/pull/1680) the extension stayed disabled; it now loads on the new Forge Neo and on older ones. The preset is now called **Iris-Z** and shows in Forge's **Presets Editor**, where you can change it or save your own variants
+- **Works with Forge Neo's new UI presets** - after Forge Neo's [presets update](https://github.com/Haoming02/sd-webui-forge-classic/pull/1680) the extension stayed disabled; it now loads on the new Forge Neo and on older ones. The preset is now called **Iris-Z** and shows in Forge's **Preset Editor**, where you can change it or save your own variants
 - **Base and Turbo suggestions for Model Profiles** - with [Model Profiles](https://github.com/eduardoabreu81/sd-model-profiles-neo) installed, a **Base** profile (Euler, Flux2, 50 steps, CFG 4) and a **Turbo** profile for the Turbo checkpoint (8 steps, CFG 1) are suggested
 
 ### v0.2.0 - Depth to Image and Lighter Checkpoints
