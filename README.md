@@ -45,7 +45,7 @@ Generate with **[Iris-Z](https://huggingface.co/speridlabs/iris-z)** inside Forg
 
 - **Iris-Z-small in Forge Neo** - text-to-image through the usual txt2img tab.
 - **Image to Depth** - the depth map of any picture, in img2img.
-- **iris_z UI preset** - sampler, schedule, steps and CFG ready to generate.
+- **Iris-Z UI preset** - sampler, schedule, steps and CFG ready to generate.
 
 ---
 
@@ -99,7 +99,7 @@ Generate with **[Iris-Z](https://huggingface.co/speridlabs/iris-z)** inside Forg
 | Qwen3 8B text encoder | [`qwen_3_8b`](https://huggingface.co/Comfy-Org/Flux-2-Klein-9B/tree/main/split_files/text_encoders) or the lighter `qwen_3_8b_fp8mixed` | `models/text_encoder` |
 | FLUX.2 VAE | [`flux2-vae`](https://huggingface.co/Comfy-Org/Flux-2-Klein-9B/tree/main/split_files/vae) | `models/VAE` |
 
-6. Pick the **iris_z** UI preset, the checkpoint, and the text encoder and VAE under **VAE / Text Encoder**
+6. Pick the **Iris-Z** UI preset (**iris_z** on an older Forge Neo), the checkpoint, and the text encoder and VAE under **VAE / Text Encoder**
 
 > [!Note]
 > The original bf16 Iris-Z is published in four parts. To use it, download the **Iris-Z-small** folder from [speridlabs/iris-z](https://huggingface.co/speridlabs/iris-z/tree/main/Iris-Z-small) and join it into one checkpoint with the script that comes with this extension:
