@@ -43,11 +43,6 @@ Generate with **[Iris-Z](https://huggingface.co/speridlabs/iris-z)** inside Forg
 - **The Flux2 schedule on reForge** - reForge has no schedule of this model's family, so the extension adds **Flux2** to its **Schedule type** list
 - **Forge Neo unchanged** - the same pictures as v0.3.0, pixel for pixel
 
-### v0.3.0 - Forge Neo's New Presets
-
-- **Works with Forge Neo's new UI presets** - after Forge Neo's [presets update](https://github.com/Haoming02/sd-webui-forge-classic/pull/1680) the extension stayed disabled; it now loads on the new Forge Neo and on older ones. The preset is now called **Iris-Z** and shows in Forge's **Preset Editor**, where you can change it or save your own variants
-- **Base and Turbo suggestions for Model Profiles** - with [Model Profiles](https://github.com/eduardoabreu81/sd-model-profiles-neo) installed, a **Base** profile (Euler, Flux2, 50 steps, CFG 4) and a **Turbo** profile for the Turbo checkpoint (8 steps, CFG 1) are suggested
-
 Full version history: [Changelog](https://github.com/eduardoabreu81/iris-z-forge-neo/wiki/Changelog) on the wiki.
 
 ---
