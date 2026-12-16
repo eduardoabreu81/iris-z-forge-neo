@@ -7,18 +7,19 @@
 <div align="center">
 
 [![Forge Neo](https://img.shields.io/badge/Forge-Neo-blue)](https://github.com/Haoming02/sd-webui-forge-classic/tree/neo)
-[![Gradio](https://img.shields.io/badge/Gradio-4.40.0-orange)](https://gradio.app/)
-[![Version](https://img.shields.io/badge/Version-0.3.0-brightgreen)](https://github.com/eduardoabreu81/iris-z-forge-neo)
+[![reForge](https://img.shields.io/badge/reForge-Gradio_6-blue)](https://github.com/Panchovix/stable-diffusion-webui-reForge)
+[![Gradio](https://img.shields.io/badge/Gradio-4.40_%7C_6-orange)](https://gradio.app/)
+[![Version](https://img.shields.io/badge/Version-0.4.0-brightgreen)](https://github.com/eduardoabreu81/iris-z-forge-neo)
 [![License](https://img.shields.io/badge/License-AGPL--3.0-green.svg)](LICENSE)
 
-> **Extension for [Stable Diffusion WebUI Forge - Neo](https://github.com/Haoming02/sd-webui-forge-classic/tree/neo)**
+> **Extension for [Stable Diffusion WebUI Forge - Neo](https://github.com/Haoming02/sd-webui-forge-classic/tree/neo) and [reForge](https://github.com/Panchovix/stable-diffusion-webui-reForge)**
 
 </div>
 
-Generate with **[Iris-Z](https://huggingface.co/speridlabs/iris-z)** inside Forge Neo, using the checkpoint, preset and Generate button you already know - one model that paints images, reads their depth, and repaints a scene from its depth, built on FLUX.2 [klein] 9B.
+Generate with **[Iris-Z](https://huggingface.co/speridlabs/iris-z)** inside Forge Neo or reForge, using the checkpoint, settings and Generate button you already know - one model that paints images, reads their depth, and repaints a scene from its depth, built on FLUX.2 [klein] 9B.
 
 > [!Important]
-> This extension requires an up-to-date **Forge Neo** (the `neo` branch). On an older version it stays disabled and tells you so in the console - Forge Neo itself keeps working as usual.
+> This extension requires an up-to-date **Forge Neo** (the `neo` branch) or an up-to-date **reForge** (the `main` branch). On an older version it stays disabled and tells you so in the console - the WebUI itself keeps working as usual.
 
 ---
 
@@ -26,6 +27,7 @@ Generate with **[Iris-Z](https://huggingface.co/speridlabs/iris-z)** inside Forg
 
 - [What's New](#-whats-new)
 - [Features](#-features)
+- [reForge](#-reforge)
 - [Installation](#-installation)
 - [Recommended Settings](#%EF%B8%8F-recommended-settings)
 - [Tips](#-tips)
@@ -34,6 +36,12 @@ Generate with **[Iris-Z](https://huggingface.co/speridlabs/iris-z)** inside Forg
 ---
 
 ## 🆕 What's New
+
+### v0.4.0 - Runs On reForge
+
+- **Runs on reForge** - the same install now also works on [reForge](https://github.com/Panchovix/stable-diffusion-webui-reForge) (Panchovix, Gradio 6): text to image, Hires. fix, batches, the Turbo checkpoint, **Image to Depth** and **Depth to Image**. No reForge file is changed
+- **The Flux2 schedule on reForge** - reForge has no schedule of this model's family, so the extension adds **Flux2** to its **Schedule type** list
+- **Forge Neo unchanged** - the same pictures as v0.3.0, pixel for pixel
 
 ### v0.3.0 - Forge Neo's New Presets
 
@@ -79,9 +87,22 @@ Full version history: [Changelog](https://github.com/eduardoabreu81/iris-z-forge
 
 ---
 
+## 🔁 reForge
+
+The extension also runs on **[reForge](https://github.com/Panchovix/stable-diffusion-webui-reForge)** (Panchovix, Gradio 6), which has FLUX.2 [klein] but not Iris-Z: the extension adds the model, without changing any reForge file.
+
+- Put the files in the folders below, except the text encoder, which goes in `models/text_encoders` (with an "s"), and pick the checkpoint. With **Text Encoder** and **SD VAE** on **Automatic**, reForge loads `qwen_3_8b_fp8mixed` and `flux2-vae` by name; choose them yourself if yours have other names
+- Set Euler, **Flux2**, 50 steps and CFG 4, or 8 steps and CFG 1 for the Turbo checkpoint
+- **Image to Depth** and **Depth to Image** are in the same **Iris-Z** accordion in img2img
+- The same seed gives nearly the same picture as on Forge Neo, not the same pixels
+
+More in the wiki: **[Iris-Z on reForge](https://github.com/eduardoabreu81/iris-z-forge-neo/wiki/reForge)**.
+
+---
+
 ## 📦 Installation
 
-1. Open Forge Neo WebUI
+1. Open Forge Neo or reForge
 2. Go to **Extensions** → **Install from URL**
 3. Paste: `https://github.com/eduardoabreu81/iris-z-forge-neo`
 4. Click **Install** and restart the WebUI
@@ -94,7 +115,7 @@ Full version history: [Changelog](https://github.com/eduardoabreu81/iris-z-forge
 | Qwen3 8B text encoder | [`qwen_3_8b`](https://huggingface.co/Comfy-Org/Flux-2-Klein-9B/tree/main/split_files/text_encoders) or the lighter `qwen_3_8b_fp8mixed` | `models/text_encoder` |
 | FLUX.2 VAE | [`flux2-vae`](https://huggingface.co/Comfy-Org/Flux-2-Klein-9B/tree/main/split_files/vae) | `models/VAE` |
 
-6. Pick the **Iris-Z** UI preset (**iris_z** on an older Forge Neo), the checkpoint, and the text encoder and VAE under **VAE / Text Encoder**
+6. On Forge Neo, pick the **Iris-Z** UI preset (**iris_z** on an older Forge Neo), the checkpoint, and the text encoder and VAE under **VAE / Text Encoder**. On reForge, see [reForge](#-reforge)
 
 > [!Note]
 > The original bf16 Iris-Z is published in four parts. To use it, download the **Iris-Z-small** folder from [speridlabs/iris-z](https://huggingface.co/speridlabs/iris-z/tree/main/Iris-Z-small) and join it into one checkpoint with the script that comes with this extension:
