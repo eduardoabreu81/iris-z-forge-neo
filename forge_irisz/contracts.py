@@ -39,6 +39,8 @@ class Plan:
     mode: str = IMAGE
     # IMAGE: the depth grid's noise [B, C, h, w] (CPU); DEPTH / PAINT: the given image / depth latent [1 or B, C, h, w]
     companion: object = None
+    # IMAGE: the seed of every picture of the batch, for reForge, which draws the noise of each pass itself (reforge.py)
+    seeds: list | None = None
 
 
 def set_plan(plan):

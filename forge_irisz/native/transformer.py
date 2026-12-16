@@ -4,7 +4,7 @@
 # Ported from speridlabs/iris-z-sdk (iris_z/model/model.py, Apache-2.0; see NOTICE), which adds both to Black
 # Forest Labs' FLUX.2 transformer. The parameter names are the checkpoint's, so Forge's loader fills the model
 # directly (quantized layers and LoRAs included); the layers are plain torch modules, built inside Forge's
-# using_forge_operations, which swaps nn.Linear and nn.Embedding for its own.
+# using_forge_operations, which swaps nn.Linear and nn.Embedding for its own. On reForge they are ComfyUI's (Layers).
 #
 # Every Iris-Z sequence holds two grids on the same positions: [RGB tokens, depth tokens], the depth grid at time
 # coordinate 1. Each grid has its own noise level, and every per-token modulation (double-stream image stream,
@@ -60,6 +60,30 @@ def layer_norm(x):
     return F.layer_norm(x, (x.shape[-1],), eps=1e-6)
 
 
+class Layers:
+    """Makes the layers that hold weights: torch's own, or those of a ComfyUI operations class, whose normalization
+    keeps its scale under the name ComfyUI gives it when it loads a FLUX checkpoint (weight)."""
+
+    def __init__(self, operations=None, dtype=None, device=None):
+        self.operations = operations
+        self.options = {"dtype": dtype, "device": device}
+
+    def linear(self, in_dim, out_dim):
+        if self.operations is None:
+            return nn.Linear(in_dim, out_dim, bias=False)  # looked up per call: Forge Neo swaps it while it builds
+        return self.operations.Linear(in_dim, out_dim, bias=False, **self.options)
+
+    def embedding(self, count, dim):
+        if self.operations is None:
+            return nn.Embedding(count, dim)
+        return self.operations.Embedding(count, dim, **self.options)
+
+    def rms_norm(self, dim):
+        if self.operations is None:
+            return RMSNorm(dim)
+        return self.operations.RMSNorm(dim, eps=1e-6, **self.options)
+
+
 class EmbedND(nn.Module):
     def __init__(self, theta, axes_dim):
         super().__init__()
@@ -72,10 +96,10 @@ class EmbedND(nn.Module):
 
 
 class MLPEmbedder(nn.Module):
-    def __init__(self, in_dim, hidden_dim):
+    def __init__(self, in_dim, hidden_dim, layers):
         super().__init__()
-        self.in_layer = nn.Linear(in_dim, hidden_dim, bias=False)
-        self.out_layer = nn.Linear(hidden_dim, hidden_dim, bias=False)
+        self.in_layer = layers.linear(in_dim, hidden_dim)
+        self.out_layer = layers.linear(hidden_dim, hidden_dim)
 
     def forward(self, x):
         return self.out_layer(F.silu(self.in_layer(x)))
@@ -94,21 +118,21 @@ class RMSNorm(nn.Module):
 
 
 class QKNorm(nn.Module):
-    def __init__(self, dim):
+    def __init__(self, dim, layers):
         super().__init__()
-        self.query_norm = RMSNorm(dim)
-        self.key_norm = RMSNorm(dim)
+        self.query_norm = layers.rms_norm(dim)
+        self.key_norm = layers.rms_norm(dim)
 
     def forward(self, q, k, v):
         return self.query_norm(q).to(v), self.key_norm(k).to(v)
 
 
 class SelfAttention(nn.Module):
-    def __init__(self, dim, num_heads):
+    def __init__(self, dim, num_heads, layers):
         super().__init__()
-        self.qkv = nn.Linear(dim, dim * 3, bias=False)
-        self.norm = QKNorm(dim // num_heads)
-        self.proj = nn.Linear(dim, dim, bias=False)
+        self.qkv = layers.linear(dim, dim * 3)
+        self.norm = QKNorm(dim // num_heads, layers)
+        self.proj = layers.linear(dim, dim)
 
 
 class SiLUActivation(nn.Module):
@@ -118,10 +142,10 @@ class SiLUActivation(nn.Module):
 
 
 class Modulation(nn.Module):
-    def __init__(self, dim, double):
+    def __init__(self, dim, double, layers):
         super().__init__()
         self.multiplier = 6 if double else 3
-        self.lin = nn.Linear(dim, self.multiplier * dim, bias=False)
+        self.lin = layers.linear(dim, self.multiplier * dim)
 
     def forward(self, vec):
         """(shift, scale, gate[, shift2, scale2, gate2]), each [B, 1, D]."""
@@ -129,35 +153,35 @@ class Modulation(nn.Module):
 
 
 class DoubleStreamBlock(nn.Module):
-    def __init__(self, hidden_size, num_heads, mlp_ratio):
+    def __init__(self, hidden_size, num_heads, mlp_ratio, layers):
         super().__init__()
         mlp_hidden = int(hidden_size * mlp_ratio)
         self.num_heads = num_heads
-        self.img_attn = SelfAttention(hidden_size, num_heads)
-        self.img_mlp = nn.Sequential(nn.Linear(hidden_size, mlp_hidden * 2, bias=False), SiLUActivation(),
-                                     nn.Linear(mlp_hidden, hidden_size, bias=False))
-        self.txt_attn = SelfAttention(hidden_size, num_heads)
-        self.txt_mlp = nn.Sequential(nn.Linear(hidden_size, mlp_hidden * 2, bias=False), SiLUActivation(),
-                                     nn.Linear(mlp_hidden, hidden_size, bias=False))
+        self.img_attn = SelfAttention(hidden_size, num_heads, layers)
+        self.img_mlp = nn.Sequential(layers.linear(hidden_size, mlp_hidden * 2), SiLUActivation(),
+                                     layers.linear(mlp_hidden, hidden_size))
+        self.txt_attn = SelfAttention(hidden_size, num_heads, layers)
+        self.txt_mlp = nn.Sequential(layers.linear(hidden_size, mlp_hidden * 2), SiLUActivation(),
+                                     layers.linear(mlp_hidden, hidden_size))
 
 
 class SingleStreamBlock(nn.Module):
-    def __init__(self, hidden_size, num_heads, mlp_ratio):
+    def __init__(self, hidden_size, num_heads, mlp_ratio, layers):
         super().__init__()
         self.hidden_size = hidden_size
         self.num_heads = num_heads
         self.mlp_hidden_dim = int(hidden_size * mlp_ratio)
-        self.linear1 = nn.Linear(hidden_size, hidden_size * 3 + self.mlp_hidden_dim * 2, bias=False)
-        self.linear2 = nn.Linear(hidden_size + self.mlp_hidden_dim, hidden_size, bias=False)
-        self.norm = QKNorm(hidden_size // num_heads)
+        self.linear1 = layers.linear(hidden_size, hidden_size * 3 + self.mlp_hidden_dim * 2)
+        self.linear2 = layers.linear(hidden_size + self.mlp_hidden_dim, hidden_size)
+        self.norm = QKNorm(hidden_size // num_heads, layers)
         self.mlp_act = SiLUActivation()
 
 
 class LastLayer(nn.Module):
-    def __init__(self, hidden_size, out_channels):
+    def __init__(self, hidden_size, out_channels, layers):
         super().__init__()
-        self.linear = nn.Linear(hidden_size, out_channels, bias=False)
-        self.adaLN_modulation = nn.Sequential(nn.SiLU(), nn.Linear(hidden_size, 2 * hidden_size, bias=False))
+        self.linear = layers.linear(hidden_size, out_channels)
+        self.adaLN_modulation = nn.Sequential(nn.SiLU(), layers.linear(hidden_size, 2 * hidden_size))
 
     def forward(self, x, vec):
         shift, scale = self.adaLN_modulation(vec)[:, None, :].chunk(2, dim=-1)
@@ -251,8 +275,9 @@ def text_ids(length, device):
 class IrisZDiT(nn.Module):
     def __init__(self, in_channels=128, context_in_dim=12288, hidden_size=4096, num_heads=32, depth=8,
                  depth_single_blocks=24, axes_dim=(32, 32, 32, 32), theta=2000, mlp_ratio=3.0, num_modalities=4,
-                 **ignored):
+                 layers=None, **ignored):
         super().__init__()
+        layers = layers or Layers()
         if hidden_size % num_heads or sum(axes_dim) != hidden_size // num_heads:
             raise ValueError(f"Iris-Z: hidden size {hidden_size} does not fit {num_heads} heads of {list(axes_dim)}")
         self.in_channels = in_channels
@@ -260,38 +285,45 @@ class IrisZDiT(nn.Module):
         self.hidden_size = hidden_size
         self.num_heads = num_heads
         self.pe_embedder = EmbedND(theta, axes_dim)
-        self.img_in = nn.Linear(in_channels, hidden_size, bias=False)
-        self.time_in = MLPEmbedder(256, hidden_size)
-        self.txt_in = nn.Linear(context_in_dim, hidden_size, bias=False)
-        self.double_blocks = nn.ModuleList([DoubleStreamBlock(hidden_size, num_heads, mlp_ratio) for _ in range(depth)])
+        self.img_in = layers.linear(in_channels, hidden_size)
+        self.time_in = MLPEmbedder(256, hidden_size, layers)
+        self.txt_in = layers.linear(context_in_dim, hidden_size)
+        self.double_blocks = nn.ModuleList(
+            [DoubleStreamBlock(hidden_size, num_heads, mlp_ratio, layers) for _ in range(depth)])
         self.single_blocks = nn.ModuleList(
-            [SingleStreamBlock(hidden_size, num_heads, mlp_ratio) for _ in range(depth_single_blocks)])
-        self.double_stream_modulation_img = Modulation(hidden_size, double=True)
-        self.double_stream_modulation_txt = Modulation(hidden_size, double=True)
-        self.single_stream_modulation = Modulation(hidden_size, double=False)
-        self.final_layer = LastLayer(hidden_size, in_channels)
-        self.modality_in = nn.Embedding(num_modalities, hidden_size)
+            [SingleStreamBlock(hidden_size, num_heads, mlp_ratio, layers) for _ in range(depth_single_blocks)])
+        self.double_stream_modulation_img = Modulation(hidden_size, double=True, layers=layers)
+        self.double_stream_modulation_txt = Modulation(hidden_size, double=True, layers=layers)
+        self.single_stream_modulation = Modulation(hidden_size, double=False, layers=layers)
+        self.final_layer = LastLayer(hidden_size, in_channels, layers)
+        self.modality_in = layers.embedding(num_modalities, hidden_size)
 
     def forward(self, x, timestep, context, transformer_options=None, **kwargs):
         """Forge's call: x is the grid being sampled [B, C, h, w], timestep its sigma [B]. The other grid comes from
         the generation's plan (contracts.py): pure noise next to an image, the given image next to its depth, or the
         given depth next to the image painted over it."""
-        sigma = timestep.float()
         plan = contracts.current_plan()
         if plan is not None and plan.mode == contracts.DEPTH:
-            given = contracts.given_rgb(plan, x)
-            _, depth = self.forward_grids(given, x, torch.zeros_like(sigma), sigma, sigma, (GIVEN_RGB, DEPTH),
-                                          context, transformer_options)
-            return depth
-        if plan is not None and plan.mode == contracts.PAINT:
-            given = contracts.given_depth(plan, x)
-            rgb, _ = self.forward_grids(x, given, sigma, torch.zeros_like(sigma), sigma, (RGB, GIVEN_DEPTH),
-                                        context, transformer_options)
-            return rgb
-        noise = contracts.companion_noise(plan, x)
-        rgb, _ = self.forward_grids(x, noise, sigma, torch.ones_like(sigma), sigma, (RGB, DEPTH), context,
-                                    transformer_options)
-        return rgb
+            other = contracts.given_rgb(plan, x)
+        elif plan is not None and plan.mode == contracts.PAINT:
+            other = contracts.given_depth(plan, x)
+        else:
+            other = contracts.companion_noise(plan, x)
+        return self.sampled_velocity(plan.mode if plan is not None else contracts.IMAGE, x, other, timestep, context,
+                                     transformer_options)
+
+    def sampled_velocity(self, mode, x, other, timestep, context, transformer_options=None):
+        """Velocity of the grid being sampled, x, next to the other one, for what the generation runs (contracts.py)."""
+        sigma = timestep.float()
+        clean = torch.zeros_like(sigma)
+        if mode == contracts.DEPTH:
+            return self.forward_grids(other, x, clean, sigma, sigma, (GIVEN_RGB, DEPTH), context,
+                                      transformer_options)[1]
+        if mode == contracts.PAINT:
+            return self.forward_grids(x, other, sigma, clean, sigma, (RGB, GIVEN_DEPTH), context,
+                                      transformer_options)[0]
+        return self.forward_grids(x, other, sigma, torch.ones_like(sigma), sigma, (RGB, DEPTH), context,
+                                  transformer_options)[0]
 
     def forward_grids(self, rgb, depth, rgb_t, depth_t, main_t, modalities, context, transformer_options=None):
         """Velocity of both grids [B, C, h, w]. rgb_t / depth_t are each grid's noise level, main_t the level the

@@ -38,6 +38,11 @@ _EXTRA_NETWORK = re.compile(r"<[^<>]+>")
 DEPTH_CHECKPOINT = "[Iris-Z] {mode} needs the Iris-Z checkpoint (iris-z-small) selected."
 
 
+def loaded_is_iris_z(sd_model) -> bool:
+    """Whether the loaded model is an Iris-Z: the engine's mark on Forge Neo, the family's name on reForge."""
+    return getattr(sd_model, "is_iris_z", False) or getattr(getattr(sd_model, "family", None), "name", None) == "IrisZ"
+
+
 def selected_is_iris_z(p) -> bool:
     """Whether the checkpoint Forge is about to load (override included) is an Iris-Z."""
     from modules import sd_models, shared
@@ -46,7 +51,7 @@ def selected_is_iris_z(p) -> bool:
     info = sd_models.get_closet_checkpoint_match(name) if name else None
     if info is None:
         # nothing to read: the model in memory is the one Forge will keep
-        return getattr(p.sd_model, "is_iris_z", False)
+        return loaded_is_iris_z(p.sd_model)
     return checkpoints.file_is_iris_z(info.filename)
 
 
@@ -133,7 +138,7 @@ def _prepare_depth(p) -> None:
 
 def before_sampling(p, noise, x=None) -> None:
     """The plan's other grid, once Forge has its own: the given image latent, or the depth grid's noise per seed."""
-    if not getattr(p.sd_model, "is_iris_z", False):
+    if not loaded_is_iris_z(p.sd_model):
         set_plan(None)
         return
     plan = current_plan()
@@ -144,6 +149,7 @@ def before_sampling(p, noise, x=None) -> None:
         # img2img hands the clean input latent as x: the image for Image to Depth, the depth map for Depth to Image
         plan.companion = None if x is None else x.detach().clone()
         return
+    plan.seeds = list(p.seeds)
     plan.companion = seeded_noise(p.seeds, tuple(noise.shape[1:]))
 
 

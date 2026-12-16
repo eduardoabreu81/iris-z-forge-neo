@@ -1,12 +1,19 @@
 # Iris-Z support for Forge Neo
-# The few Forge Neo runtime pieces the DiT calls, with plain torch fallbacks outside Forge (CPU tests).
+# The few runtime pieces the DiT calls: Forge Neo's, ComfyUI's on reForge, or plain torch outside both (CPU tests).
 
 import torch
 
 try:
     from backend import attention as _forge_attention
-except ImportError:  # outside Forge Neo: eager backend on CPU
+except ImportError:
     _forge_attention = None
+
+_comfy_attention = None
+if _forge_attention is None:
+    try:
+        from comfy.ldm.modules import attention as _comfy_attention
+    except ImportError:  # outside both Forges: eager backend on CPU
+        pass
 
 __all__ = ["attention", "fp16_fix"]
 
@@ -21,6 +28,9 @@ def attention(q, k, v, transformer_options=None):
         # looked up per call: Forge picks its attention function at import time and other extensions may wrap it
         return _forge_attention.attention_function(q, k, v, q.shape[1], skip_reshape=True,
                                                    transformer_options=transformer_options or {})
+    if _comfy_attention is not None:
+        return _comfy_attention.optimized_attention(q, k, v, q.shape[1], skip_reshape=True,
+                                                    transformer_options=transformer_options or {})
     from torch.nn.attention import SDPBackend, sdpa_kernel
 
     with sdpa_kernel(SDPBackend.MATH):

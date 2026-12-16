@@ -10,11 +10,11 @@ import re
 # the FLUX.2 layout (Forge's own flux2 detection keys on double_stream_modulation_img) plus Iris-Z's modality embedding
 IDENTITY_KEYS = ("modality_in.weight", "double_stream_modulation_img.lin.weight", "double_blocks.0.img_attn.qkv.weight",
                  "final_layer.linear.weight")
-# FLUX.2 [dev]'s width: Iris-Z-big, whose Mistral Small 3.1 text encoder Forge Neo has no engine for
+# FLUX.2 [dev]'s width: Iris-Z-big, on FLUX.2 [dev]'s Mistral Small 3.1 text encoder
 BIG_HIDDEN = 6144
 
-BIG_MESSAGE = ("[Iris-Z] this is Iris-Z-big (FLUX.2 [dev], 32B): it needs FLUX.2 [dev]'s Mistral text encoder, which "
-               "Forge Neo does not load. Use Iris-Z-small.")
+BIG_MESSAGE = ("[Iris-Z] this is Iris-Z-big (FLUX.2 [dev], 32B), on another text encoder: the extension runs "
+               "Iris-Z-small.")
 
 
 def shape_of(value):
