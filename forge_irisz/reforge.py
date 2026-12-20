@@ -13,7 +13,6 @@ from . import contracts
 from .native import detect, flux2_schedule
 
 TAG = "[Iris-Z]"
-SCRIPT_TITLE = "Iris-Z"  # the title of the extension's script, as reForge lists it
 FAMILY = "IrisZ"
 WRAPPED = "_iris_z_wrapped"  # the functions wrapped in a module, kept there: a UI reload imports the script again
 HINTS = {
@@ -219,19 +218,6 @@ def wrap(module, name, wrapper) -> None:
         setattr(module, name, wrapper(done[name]))
 
 
-def mark_verified() -> None:
-    """Puts the extension's script in reForge's list of verified third-party scripts: it acts on Iris-Z only, so reForge's
-    "not verified with third-party scripts" notice need not name it on other families."""
-    try:
-        from modules_forge import feature_gate
-    except Exception:
-        return
-    entries = tuple(getattr(feature_gate, "VERIFIED_THIRD_PARTY", None) or ())
-    pattern = SCRIPT_TITLE.lower()
-    if all(entry[0] != pattern for entry in entries):
-        feature_gate.VERIFIED_THIRD_PARTY = entries + ((pattern, "*"),)
-
-
 def apply() -> None:
     import comfy.model_detection
     from modules_forge import native_pipeline
@@ -242,5 +228,4 @@ def apply() -> None:
     wrap(native_pipeline, "generate", wrap_generate)
     wrap(native_pipeline, "sample", wrap_sample)
     wrap(native_pipeline, "sample_sigmas", wrap_sample_sigmas)
-    mark_verified()
     print(f"{TAG} reForge: Iris-Z added (text to image, Image to Depth, Depth to Image)")
